@@ -1,0 +1,259 @@
+
+import streamlit as st
+import joblib
+from pathlib import Path
+
+# =====================================
+# 1. PAGE CONFIGURATION
+# =====================================
+
+st.set_page_config(
+    page_title="Student Grade Prediction",
+    page_icon="🎓",
+    layout="centered"
+)
+
+# =====================================
+# 2. PROFESSIONAL UI STYLING
+# =====================================
+
+st.markdown("""
+<style>
+    .stApp {
+        background-color: #f4f7fb;
+    }
+
+    .block-container {
+        max-width: 850px;
+        padding-top: 2rem;
+        padding-bottom: 3rem;
+    }
+
+    h1 {
+        color: #17365d;
+        text-align: center;
+        font-weight: 800;
+    }
+
+    h2, h3 {
+        color: #24527a;
+    }
+
+    .stFormSubmitButton > button {
+        background-color: #2463a6;
+        color: white;
+        border-radius: 10px;
+        border: none;
+        padding: 12px;
+        font-weight: bold;
+    }
+
+    .stFormSubmitButton > button:hover {
+        background-color: #173f70;
+        color: white;
+    }
+
+    [data-testid="stMetric"] {
+        background-color: white;
+        padding: 20px;
+        border-radius: 12px;
+        border: 1px solid #dce5f0;
+    }
+</style>
+""", unsafe_allow_html=True)
+
+# =====================================
+# 3. LOAD MACHINE LEARNING MODEL
+# =====================================
+
+model_path = Path(__file__).resolve().parent / "student_grade_model.pkl"
+
+try:
+    model = joblib.load(model_path)
+
+except FileNotFoundError:
+    st.error("Model file not found! Check student_grade_model.pkl.")
+    st.stop()
+
+except Exception as error:
+    st.error(f"Unable to load model: {error}")
+    st.stop()
+
+# =====================================
+# 4. Dashboard Header
+# =====================================
+
+st.title("🎓 Student Grade Prediction")
+
+st.subheader(
+    "Machine Learning Based Academic Performance Prediction"
+)
+
+st.caption(
+    "Powered by Python, Scikit-learn and Decision Tree Regression"
+)
+
+st.divider()
+# =====================================
+# 5. STUDENT INPUT FORM
+# =====================================
+
+with st.form("student_prediction_form"):
+
+    age = st.number_input(
+        "Student Age",
+        min_value=15,
+        max_value=22,
+        value=18
+    )
+
+    studytime = st.selectbox(
+        "Weekly Study Time",
+        options=[1, 2, 3, 4],
+        format_func=lambda x: {
+            1: "Less than 2 hours",
+            2: "2–5 hours",
+            3: "5–10 hours",
+            4: "More than 10 hours"
+        }[x]
+    )
+
+    failures = st.number_input(
+        "Past Class Failures",
+        min_value=0,
+        max_value=10,
+        value=0
+    )
+
+    absences = st.number_input(
+        "Number of Absences",
+        min_value=0,
+        max_value=100,
+        value=5
+    )
+
+    g1 = st.number_input(
+        "First Period Grade (G1)",
+        min_value=0,
+        max_value=20,
+        value=10
+    )
+
+    g2 = st.number_input(
+        "Second Period Grade (G2)",
+        min_value=0,
+        max_value=20,
+        value=12
+    )
+
+    submit = st.form_submit_button(
+        "Predict Final Grade",
+        use_container_width=True
+    )
+
+# =====================================
+# 6. MACHINE LEARNING PREDICTION
+# =====================================
+
+if submit:
+
+    try:
+
+        student = [[
+            age,
+            studytime,
+            failures,
+            absences,
+            g1,
+            g2
+        ]]
+
+        # Generate prediction
+        prediction = model.predict(student)
+
+        predicted_grade = float(prediction[0])
+
+        # Keep displayed grade within 0-20
+        display_grade = max(
+            0,
+            min(20, predicted_grade)
+        )
+
+        st.divider()
+
+        st.success(
+            "Prediction Completed Successfully!"
+        )
+
+        # Display predicted grade
+        st.metric(
+            label="Predicted Final Grade",
+            value=f"{display_grade:.2f} / 20"
+        )
+
+        # =================================
+        # GRADE PROGRESS BAR
+        # =================================
+
+        st.write("### 📊 Grade Progress")
+
+        st.progress(display_grade / 20)
+
+        st.caption(
+            f"Predicted grade: {display_grade:.2f} out of 20"
+        )
+
+        # =================================
+        # PERFORMANCE CATEGORY
+        # =================================
+
+        st.write("### 🎯 Performance Category")
+
+        if display_grade >= 16:
+
+            st.success(
+                "Excellent Performance 🌟"
+            )
+
+        elif display_grade >= 12:
+
+            st.success(
+                "Good Performance 👍"
+            )
+
+        elif display_grade >= 10:
+
+            st.warning(
+                "Satisfactory Performance"
+            )
+
+        else:
+
+            st.error(
+                "Needs Improvement 📚"
+            )
+
+        # =================================
+        # PREDICTION DISCLAIMER
+        # =================================
+
+        st.info(
+            "This is an estimated grade generated by a "
+            "Machine Learning model, not an official result."
+        )
+
+    except Exception as error:
+
+        st.error(
+            f"Prediction failed: {error}"
+        )
+
+# =====================================
+# 7. FOOTER
+# =====================================
+
+st.divider()
+
+st.caption(
+    "Student Grade Prediction | Python | Scikit-learn | Streamlit"
+)
